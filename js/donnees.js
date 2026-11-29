@@ -140,6 +140,9 @@ export function nettoyerCorps(l) {
  * @param {unknown} d
  * @returns {Donnees|null} null si ce n'est pas une sauvegarde Fluxe
  */
+/* noms qu'un fichier piégé pourrait utiliser pour abîmer les objets de l'appli (audit du 2026-11-29) */
+const RESERVES = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function clean(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.sessions)) return null;
   const o = {sessions: [], routines: [], current: null, notes: {}, rests: {}},
@@ -175,7 +178,7 @@ export function clean(d) {
   if (d.mu && typeof d.mu === 'object')
     for (const [k, v] of Object.entries(d.mu).slice(0, 1000)) {
       const n = str(k, 61);
-      if (n && n.length <= 60 && n === k && CHOIX_PERSO.includes(v)) o.mu[n] = v;
+      if (n && n.length <= 60 && n === k && !RESERVES.has(n) && CHOIX_PERSO.includes(v)) o.mu[n] = v;
     }
   /* Mon corps (v3.6.0) : pesées et mensurations, {t, kg?, mg?, taille?, poitrine?, bras?, cuisse?, hanches?} */
   o.corps = nettoyerCorps(d.corps);
