@@ -88,3 +88,20 @@ test('les règles de la base en ligne : chacun seulement ses données, tout le r
   assert.match(r, /match \/\{autre=\*\*\} \{\s*allow read, write: if false;/);
   assert.doesNotMatch(r, /allow read, write: if true/);
 });
+
+test('une sauvegarde piégée (__proto__, constructor, prototype) ne pollue rien et ses noms réservés sont ignorés (audit du 2026-11-29)', async () => {
+  const A = await demarrer();
+  try {
+    const p = await A.page();
+    const r = await p.evaluate(async () => {
+      const { clean } = await import('./js/donnees.js');
+      const piege = JSON.parse('{"sessions":[],"__proto__":{"estAdmin":true},"mu":{"__proto__":"Dos","constructor":"Dos","prototype":"Dos","Mon exo":"Dos"}}');
+      const o = clean(piege);
+      return { accepte: !!o, pollue: ({}).estAdmin === true, cles: Object.keys(o.mu), protoIntact: Object.getPrototypeOf(o.mu) === Object.prototype };
+    });
+    assert.equal(r.accepte, true, 'le reste de la sauvegarde doit rester utilisable');
+    assert.equal(r.pollue, false, 'tous les objets de l’appli ont été modifiés');
+    assert.equal(r.protoIntact, true);
+    assert.deepEqual(r.cles, ['Mon exo'], 'noms réservés gardés : ' + r.cles.join(', '));
+  } finally { await A.fermer(); }
+});
