@@ -20,6 +20,7 @@ Toute demande qui touche au code suit le TDD (détails : fiche `14 - TDD (tests 
 - Nouveau thème = nouveau fichier numéroté (`18-….test.js`) ; sinon ajouter le test dans le fichier du thème.
 - Changement de format de sauvegarde : ajouter un exemple dans `tests/anciennes-sauvegardes/` et un test qui le relit.
 - Avant une fusion : `npm run verifier` (ESLint) et `npm run ranger` (Prettier).
+- **Règles Firestore attaquées pour de vrai** : `npm run test:regles` (Java 21 + émulateur `cloud-firestore-emulator-v1.22.0.jar` dans `~/.cache/firebase/emulators/`, voir `tests/regles/lancer.mjs`). Toute modification de `firestore.rules` = de nouvelles attaques dans `tests/regles/attaques-regles.cjs`. GitHub les lance aussi (tâche « regles »).
 
 ## Règles
 - **Jamais de thème sombre** (décision définitive).
@@ -35,5 +36,5 @@ Aucune demande de fusion n'est envoyée ni fusionnée sans ce contrôle (skill `
 4. **Données extérieures nouvelles** (saisie, fichier, lien, réseau, cloud) : validées, clés `__proto__` / `constructor` / `prototype` bloquées, **et un test d'attaque**.
 5. **Accès** : règles de la base inchangées ou testées ; ne jamais croire un en-tête, une longueur ou une identité envoyés par le client.
 6. **CSP** toujours présente et stricte ; un nouveau service internet doit y être ajouté.
-7. **Tests** au vert : `npm test` (dont `tests/25-securite.test.js`) + `npm run verifier`.
+7. **Tests** au vert : `npm test` (dont `tests/25-securite.test.js`) + `npm run test:regles` + `npm run verifier`.
 Écrire le résultat en une ligne dans la demande de fusion (« Contrôle sécurité : OK … »). Problème critique ou important = pas de fusion avant correction.

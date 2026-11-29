@@ -5,14 +5,18 @@
   "scripts": {
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
     "verifier": "eslint js outils",
-    "ranger": "prettier --write \"js/**/*.js\" \"outils/**/*.mjs\""
+    "ranger": "prettier --write \"js/**/*.js\" \"outils/**/*.mjs\"",
+    "test:regles": "node tests/regles/lancer.mjs tests/regles/attaques-regles.cjs"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
     "eslint": "10.1.0",
+    "firebase": "13.4.0",
     "playwright": "1.63.0",
     "prettier": "3.9.10"
   },
   "overrides": {
-    "minimatch": "11.0.4"
+    "minimatch": "11.0.4",
+    "@grpc/grpc-js": "1.14.7"
   }
 }
