@@ -4,7 +4,7 @@
    - une variable d'un autre fichier modifiée directement (no-import-assign). */
 const NAVIGATEUR = ['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'history', 'location',
   'alert', 'confirm', 'prompt', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'indexedDB',
-  'URL', 'Blob', 'File', 'FileReader', 'caches', 'console', 'requestAnimationFrame'];
+  'URL', 'Blob', 'File', 'FileReader', 'caches', 'console', 'requestAnimationFrame', 'crypto', 'TextEncoder'];
 
 module.exports = [
   {

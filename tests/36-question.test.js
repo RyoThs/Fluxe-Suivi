@@ -75,7 +75,7 @@ test('après la séance : la question apparaît en haut de l’Historique ; « O
   assert.match(await p.textContent('.qq'), /Merci/);
   await p.waitForTimeout(600);
   const s = await serveur(p);
-  assert.ok(Object.values(s.avis.c1).some(a => a.m === m && a.k === 'present' && a.u === 'u1'), 'avis « elle est là » envoyé');
+  assert.ok(Object.values(s.avis.c1).some(a => a.m === m && a.k === 'present' && a.u === require('node:crypto').createHash('sha256').update('u1|c1').digest('hex') /* v3.21.4 : pseudonyme du club (accord de Yoann) */), 'avis « elle est là » envoyé');
   await p.waitForTimeout(2200);
   assert.equal(await p.locator('.qq').count(), 0, 'disparaît après 2 secondes');
   assert.deepEqual(p.erreurs, []);
