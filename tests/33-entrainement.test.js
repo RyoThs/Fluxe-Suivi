@@ -59,7 +59,12 @@ const accueil = async (p, d) => { await donner(p, d); await p.click('nav [data-t
 
 test('accueil : date et semaine, « À faire aujourd’hui » avec ses exercices, Séance libre, routines compactes', async () => {
   const p = await A.page();
-  await accueil(p, { ...VIDE, sessions: SEANCES, routines: ROUTINES });
+  /* 2026-12-01 (accord de Yoann) : jour fixé à un mercredi. Un lundi, la séance « d'hier » tombait la semaine
+     d'avant et « 1 séance cette semaine » devenait faux : l'appli avait raison, le test dépendait du jour. */
+  const MERCREDI = new Date(2026, 10, 25, 18, 0).getTime();
+  await p.clock.setFixedTime(MERCREDI);
+  const decale = SEANCES.map(s => ({ ...s, date: s.date - Date.now() + MERCREDI }));
+  await accueil(p, { ...VIDE, sessions: decale, routines: ROUTINES });
   assert.match(await p.textContent('.sub'), /^\p{Lu}\p{Ll}+ \d+ \p{Ll}+\.? · 1 séance cette semaine$/u);
   const sug = p.locator('.en-sug');
   assert.match(await sug.textContent(), /À faire aujourd’hui/);

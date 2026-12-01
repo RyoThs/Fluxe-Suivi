@@ -30,7 +30,8 @@ Chaque fichier dit en haut ce qu'il fait, et la liste de ce qu'il emprunte aux a
 | `routines.js` | Routines : création depuis l’Historique, brouillon de modification (séries, poids, reps, blocs cardio), démarrage |
 | `ecran.js` | Écran fixe : pas de zoom, message « Tourne ton téléphone » à l’horizontale |
 | `icones.js` | Vignettes des machines : le dessin si il existe, sinon un pictogramme |
-| `dessins.js` | Dessins des machines et des mouvements (v2.7) : pièces communes + un dessin par exercice |
+| `dessins.js` | Dessins des machines et des mouvements (v2.7) : ce que le reste de l'appli utilise (`dessin`, `DEFS`) |
+| `dessins/` | Depuis v3.21.2 : `pieces.js` (pièces communes, silhouettes), `gabarits.js` (machines types), `registre.js`, puis `machines-disques.js`, `machines-guidees.js`, `poids-libres.js` |
 | `rappel.js` | Rappel de sauvegarde |
 | `sauvegarde.js` | Fichier de sauvegarde, import, fusion, corbeille |
 | `versions.js` | Versions de secours (IndexedDB) |

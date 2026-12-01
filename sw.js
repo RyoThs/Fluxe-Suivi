@@ -16,7 +16,7 @@ const VERSION = PREFIXE + 'v59'; // change ce numéro à chaque mise à jour de 
 const ANCIENS_CACHES = ['fluxe-v10', 'fluxe-v6', 'fluxe-v5', 'muscu-v7', 'muscu-v6', 'muscu-v5', 'muscu-v4', 'muscu-v2', 'muscu-v1'];
 
 const FICHIERS = [
-  './', 'index.html', 'manifest.json', 'css/app.css?v=3.21.2', 'js/main.js?v=3.21.2',
+  './', 'index.html', 'manifest.json', 'css/app.css?v=3.21.3', 'js/main.js?v=3.21.3',
   // les autres morceaux du code (chargés par js/main.js)
   'js/actions.js',
   'js/nuage.js',
@@ -54,6 +54,12 @@ const FICHIERS = [
   'js/glisser.js',
   'js/annuler.js',
   'js/dessins.js',
+  'js/dessins/pieces.js',
+  'js/dessins/gabarits.js',
+  'js/dessins/registre.js',
+  'js/dessins/machines-disques.js',
+  'js/dessins/machines-guidees.js',
+  'js/dessins/poids-libres.js',
   'js/dialogue.js',
   'js/donnees.js',
   'js/etat.js',

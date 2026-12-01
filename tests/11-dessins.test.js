@@ -40,3 +40,15 @@ test('dans l’app : les vignettes du Guide sont des dessins, sans erreur', asyn
     assert.deepEqual(p.erreurs, []);
   } finally { await A.fermer(); }
 });
+
+/* v3.21.2 : dessins.js découpé en petits fichiers (js/dessins/…). Empreinte prise AVANT le découpage :
+   les 152 dessins, leur ordre et les couleurs communes doivent rester identiques au caractère près. */
+test('découpage des dessins : les 152 dessins sont identiques au caractère près', async () => {
+  const D = await import(url('dessins.js'));
+  const h = require('node:crypto').createHash('sha256');
+  const l = D.NOMS_DESSINES();
+  for (const n of l) h.update(n + '\n' + D.dessin(n) + '\n');
+  h.update(D.DEFS);
+  assert.equal(l.length, 152);
+  assert.equal(h.digest('hex'), 'a3c499bb96c377df5193fc0d486d4336899bb6acb3b9daccd017ac59c31029e6');
+});

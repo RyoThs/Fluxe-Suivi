@@ -16,6 +16,12 @@ export function setPk(o) {
 }
 const MSG_SAVE =
   '⚠ Impossible d’enregistrer sur ce navigateur : tes séances seront perdues à la fermeture. Ouvre Fluxe depuis l’icône de l’écran d’accueil (pas en navigation privée) et fais une sauvegarde.';
+/* v3.21.2 : téléphone plein → un conseil juste (l'appli garde tout en mémoire et réessaie à chaque toucher) */
+const MSG_PLEIN =
+  '⚠ Le téléphone est plein : tes dernières séries ne sont pas encore enregistrées. Garde Fluxe ouvert et libère de la place (photos, vidéos, applis) : Fluxe réessaie à chaque toucher.';
+const estPlein = e =>
+  !!e &&
+  (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
 let saveFail = false;
 const wm = {};
 export function warn(k, m) {
@@ -38,10 +44,8 @@ export function save() {
       warn('save', '');
     }
   } catch (e) {
-    if (!saveFail) {
-      saveFail = true;
-      warn('save', MSG_SAVE);
-    }
+    saveFail = true;
+    warn('save', estPlein(e) ? MSG_PLEIN : MSG_SAVE);
   }
   apres.forEach(f => {
     try {

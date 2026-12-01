@@ -447,7 +447,8 @@ nav{box-shadow:var(--shadow)}
 .hx-sem{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:20px 6px 8px}
 .hx-sem b{font-family:var(--num);font-size:22px;font-weight:800}
 .hx-sem span{font-size:13px;color:var(--muted);font-weight:600}
-.hx-c{position:relative;padding:16px}
+.hx-c{position:relative;padding:16px;content-visibility:auto;contain-intrinsic-size:auto 230px}
+.hx-c.ouvert{content-visibility:visible} /* le menu « ··· » dépasse de la carte : il ne doit pas être coupé */ /* v3.21.2 : les cartes hors écran ne sont mises en page qu’en approchant (3 ans de séances : Historique 4 s → rapide) */
 .hx-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .hx-t{font-weight:800;font-size:17px}
 .hx-d{font-size:13px;color:var(--muted);margin-top:2px}
