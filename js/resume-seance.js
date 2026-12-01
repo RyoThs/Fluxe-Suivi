@@ -28,15 +28,16 @@ function ligneCardio(e) {
 /* meilleure série de chaque exercice dans les séances faites AVANT la date t */
 function meilleuresAvant(toutes, t) {
   const m = Object.create(null);
-  for (const s of toutes) {
-    if (!(s.date < t)) continue;
-    for (const e of s.exercises) {
-      if (e.cardio) continue;
-      const b = top(e.sets.filter(ok));
-      if (b && mieux(b, m[e.name])) m[e.name] = b;
-    }
-  }
+  for (const s of toutes) if (s.date < t) ajouterMeilleures(m, s);
   return m;
+}
+function ajouterMeilleures(m, s) {
+  if (!Number.isFinite(s.date)) return; /* une date illisible n'est « avant » rien (comme meilleuresAvant) */
+  for (const e of s.exercises) {
+    if (e.cardio) continue;
+    const b = top(e.sets.filter(ok));
+    if (b && mieux(b, m[e.name])) m[e.name] = b;
+  }
 }
 
 /**
@@ -45,9 +46,32 @@ function meilleuresAvant(toutes, t) {
  * @param {import('./donnees.js').Seance[]} toutes séances terminées (pour les records)
  * @param {Object<string, string>} [mu] groupes choisis pour les exercices perso
  */
-export function resume(s, toutes, mu) {
-  const avant = meilleuresAvant(toutes, s.date),
-    series = Object.create(null),
+export const resume = (s, toutes, mu) => resumeAvec(s, meilleuresAvant(toutes, s.date), mu);
+
+/**
+ * Les cartes de toutes les séances d'un coup (Historique), avec les records calculés en UN seul passage
+ * du plus ancien au plus récent (avant : chaque carte relisait toutes les séances → 4 s pour 3 ans de muscu).
+ * Même résultat que resume() séance par séance : deux séances à la même heure ne se battent pas.
+ * @param {import('./donnees.js').Seance[]} toutes
+ * @param {Object<string, string>} [mu]
+ * @returns {Map<string, ReturnType<typeof resumeAvec>>}
+ */
+export function resumes(toutes, mu) {
+  const m = Object.create(null),
+    res = new Map(),
+    l = [...toutes].sort((a, b) => a.date - b.date);
+  for (let i = 0; i < l.length;) {
+    let j = i;
+    while (j < l.length && l[j].date === l[i].date) j++;
+    for (let k = i; k < j; k++) res.set(l[k].id, resumeAvec(l[k], m, mu));
+    for (let k = i; k < j; k++) ajouterMeilleures(m, l[k]);
+    i = j;
+  }
+  return res;
+}
+
+function resumeAvec(s, avant, mu) {
+  const series = Object.create(null),
     exercices = [];
   let cardio = false,
     records = 0;

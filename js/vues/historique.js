@@ -5,7 +5,7 @@ import {S, done} from '../etat.js';
 import {esc} from '../outils.js';
 import {bkLine, aSauvegarder} from '../rappel.js';
 import {pic} from '../pictos.js';
-import {dansLaSemaine, resume, semaines} from '../resume-seance.js';
+import {dansLaSemaine, resumes, semaines} from '../resume-seance.js';
 import {questionEnCours} from '../question.js';
 import {gymCur} from '../salle.js';
 
@@ -61,7 +61,7 @@ function carte(r) {
         )
         .join('')}</div>`
     : '';
-  return `<div class="card hx-c" data-id="${id}"><div class="hx-top"><div><div class="hx-t">${esc(r.titre)}</div><div class="hx-d">${esc(r.date)}</div></div><button class="hx-m" data-act="hmenu" data-id="${id}" aria-haspopup="menu" aria-expanded="${ouvert}" aria-label="Actions pour cette séance">${pic('points', 20)}</button></div>
+  return `<div class="card hx-c${ouvert ? ' ouvert' : ''}" data-id="${id}"><div class="hx-top"><div><div class="hx-t">${esc(r.titre)}</div><div class="hx-d">${esc(r.date)}</div></div><button class="hx-m" data-act="hmenu" data-id="${id}" aria-haspopup="menu" aria-expanded="${ouvert}" aria-label="Actions pour cette séance">${pic('points', 20)}</button></div>
 <div class="hx-k"><div><b>${esc(r.duree)}</b><span>durée</span></div><div><b>${esc(r.volume)}</b><span>volume</span></div><div class="${r.records ? 'pr' : ''}"><b>${r.records}</b><span>record${r.records > 1 ? 's' : ''}</span></div></div>${ex}${plus}${m}</div>`;
 }
 
@@ -78,12 +78,13 @@ export function viewHisto() {
   if (menu && !l.some(s => s.id === menu)) menu = null;
   const tete = `<div class="hx-h"><h1>Historique</h1>${boutonSauvegarde()}</div>`;
   if (!l.length) return `${tete}<p class="empty">Tes séances terminées apparaîtront ici.</p>`;
-  const n = dansLaSemaine(l);
+  const n = dansLaSemaine(l),
+    cartes = resumes(l, S.mu);
   return `${tete}<p class="sub">${l.length} séance${l.length > 1 ? 's' : ''}${n ? ' · ' + n + ' cette semaine' : ''}</p>${carteQuestion()}
 ${semaines(l)
   .map(
     w =>
-      `<div class="hx-sem"><b>${esc(w.titre)}</b><span>${esc(w.info)}</span></div>${w.seances.map(s => carte(resume(s, l, S.mu))).join('')}`
+      `<div class="hx-sem"><b>${esc(w.titre)}</b><span>${esc(w.info)}</span></div>${w.seances.map(s => carte(cartes.get(s.id))).join('')}`
   )
   .join('')}`;
 }
