@@ -48,6 +48,15 @@ test('le fichier de sauvegarde contient toutes les séances, au bon format', asy
   assert.deepEqual(p.erreurs, []);
 });
 
+test('le nom du fichier porte le jour LOCAL : à 00 h 30 à Paris le 1er janvier, pas la veille', async () => {
+  const p = await A.page({ timezoneId: 'Europe/Paris' });
+  await p.clock.setFixedTime(new Date('2026-12-31T23:30:00Z')); // 1er janvier 2027, 00 h 30 à Paris
+  await donner(p, { ...VIDE, sessions: [seance('s1', 1)] });
+  const { nom } = await sauvegarder(p);
+  assert.equal(nom, 'fluxe-sauvegarde-2027-01-01.json');
+  assert.deepEqual(p.erreurs, []);
+});
+
 test('aller-retour : un fichier rechargé sur un autre téléphone redonne exactement les mêmes séances', async () => {
   const p1 = await A.page();
   const avant = { ...VIDE, sessions: [seance('r1', 5), seance('r2', 2, { mod: Date.now() })], routines: [{ name: 'Push', exercises: ['Développé couché'] }] };

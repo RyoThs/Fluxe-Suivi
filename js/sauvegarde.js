@@ -2,7 +2,7 @@
 import {FORMAT, VER} from './config.js';
 import {clean, nettoyerCorps, unwrap} from './donnees.js';
 import {S, pk, save, toast} from './etat.js';
-import {norm} from './outils.js';
+import {jourLocal, norm} from './outils.js';
 import {render} from './rendu.js';
 import {openSheet, sheet} from './vues/panneaux.js';
 import {avertir} from './dialogue.js';
@@ -14,7 +14,7 @@ export const pack = () =>
     1
   );
 export function saveFile() {
-  const name = 'fluxe-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json',
+  const name = 'fluxe-sauvegarde-' + jourLocal() + '.json',
     txt = pack();
   const okd = () => {
     S.lastBackup = Date.now();
