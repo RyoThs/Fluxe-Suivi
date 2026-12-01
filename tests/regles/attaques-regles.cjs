@@ -12,6 +12,9 @@ const passe = async (p) => { try { await p; return true; } catch { return false;
 const anonyme = () => env.unauthenticatedContext().firestore();
 const qui = (uid, verifie = true) => env.authenticatedContext(uid, { email: uid + '@exemple.fr', email_verified: verifie }).firestore();
 const SEM = '2026-11-30';
+/* v3.21.4 : dans un club, un membre est connu par un pseudonyme propre à ce club (SHA-256 de « compte|club ») */
+const ps = (uid, club) => require('node:crypto').createHash('sha256').update(uid + '|' + club).digest('hex');
+const JOUR = 20423 * 864e5; // un jour pile (minuit UTC)
 
 test.before(async () => {
   env = await initializeTestEnvironment({ projectId: 'demo-' + APP, firestore: { rules: fs.readFileSync(REGLES, "utf8"), host: '127.0.0.1', port: 8089 } });
@@ -75,14 +78,42 @@ if (APP === 'fluxe') {
     assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'erreurs/e1'), { ...err, uid: 'alice' })), false, 'erreur signée au nom d\'Alice');
     assert.strictEqual(await passe(getDocs(collection(qui('bob'), 'erreurs'))), false, 'rapports d\'erreurs lisibles');
     assert.ok(await passe(setDoc(doc(qui('bob'), 'erreurs/e2'), err)), 'un rapport valide doit passer');
-    const club = { n: 'Mon club', e: 'basicfit', v: 'Lyon', u: 'bob', t: 1 };
+    const club = { n: 'Mon club', e: 'basicfit', v: 'Lyon', t: JOUR }; // v3.21.4 : plus de « u », le jour seulement (accord de Yoann le 2026-12-01)
     assert.strictEqual(await passe(setDoc(doc(qui('bob', false), 'clubs/c2'), club)), false, 'club créé sans e-mail vérifié');
-    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'clubs/c3'), { ...club, u: 'alice' })), false, 'club signé au nom d\'Alice');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'clubs/c3'), { ...club, u: 'alice' })), false, 'club avec un identifiant (même celui d\'Alice)');
     assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'clubs/c4'), { ...club, n: 'x'.repeat(61) })), false, 'nom de 61 caractères accepté');
     assert.strictEqual(await passe(updateDoc(doc(qui('bob'), 'clubs/c1'), { n: 'Club piraté' })), false, 'club d\'un autre modifié');
     assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'clubs/c1/avis/abc_alice'), { m: 'x', k: 'absent', u: 'alice', t: 1 })), false, 'avis au nom d\'Alice');
     assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'clubs/c1/avis/abc_bob'), { m: 'x', k: 'pirate', u: 'bob', t: 1 })), false, 'type d\'avis inventé accepté');
     assert.ok(await passe(setDoc(doc(qui('bob'), 'clubs/c5'), club)), 'un club valide doit passer');
-    assert.ok(await passe(setDoc(doc(qui('bob'), 'clubs/c1/avis/abc_bob'), { m: 'Presse', k: 'absent', u: 'bob', t: 1 })), 'un avis valide doit passer');
+    assert.ok(await passe(setDoc(doc(qui('bob'), `clubs/c1/avis/abc_${ps('bob', 'c1')}`), { m: 'Presse', k: 'absent', u: ps('bob', 'c1'), t: JOUR })), 'un avis valide (pseudonyme du club, jour) doit passer');
+  });
+}
+
+if (APP === 'fluxe') {
+  test('G. Fluxe : vie privée des avis et des clubs (v3.21.4) — pas d’identifiant de compte, pas d’heure exacte', async () => {
+    const pb = ps('bob', 'c1'), avis = { m: 'Presse', k: 'present', u: pb, t: JOUR };
+    const ecrire = (id, d, q = qui('bob')) => passe(setDoc(doc(q, `clubs/c1/avis/${id}`), d));
+    assert.strictEqual(await ecrire('abc_bob', { ...avis, u: 'bob' }), false, 'avis avec l’identifiant du compte en clair');
+    assert.strictEqual(await ecrire(`abc_${pb}`, { ...avis, u: 'bob' }), false, 'champ u = identifiant en clair');
+    assert.strictEqual(await ecrire(`abc_${ps('bob', 'c2')}`, { ...avis, u: ps('bob', 'c2') }), false, 'pseudonyme d’un autre club (permettrait de relier les clubs)');
+    assert.strictEqual(await ecrire(`abc_${ps('alice', 'c1')}`, { ...avis, u: ps('alice', 'c1') }), false, 'pseudonyme d’Alice');
+    assert.strictEqual(await ecrire(`abc_${pb}`, { ...avis, t: JOUR + 37 * 60e3 }), false, 'heure exacte');
+    assert.strictEqual(await ecrire(`abc_${pb}`, { ...avis, t: 'demain' }), false, 'date qui n’est pas un nombre');
+    assert.ok(await ecrire(`abc_${pb}`, avis), 'un avis valide doit passer');
+    assert.ok(await passe(deleteDoc(doc(qui('bob'), `clubs/c1/avis/abc_${pb}`))), 'Bob efface son avis');
+    /* ancien format : Bob peut encore effacer SON ancien avis (nettoyage), mais pas celui d’Alice */
+    await env.withSecurityRulesDisabled(async c => {
+      await setDoc(doc(c.firestore(), 'clubs/c1/avis/old_bob'), { m: 'Presse', k: 'present', u: 'bob', t: 5 });
+      await setDoc(doc(c.firestore(), 'clubs/c1/avis/old_alice'), { m: 'Presse', k: 'present', u: 'alice', t: 5 });
+    });
+    assert.strictEqual(await passe(deleteDoc(doc(qui('bob'), 'clubs/c1/avis/old_alice'))), false, 'Bob efface l’ancien avis d’Alice');
+    assert.ok(await passe(deleteDoc(doc(qui('bob'), 'clubs/c1/avis/old_bob'))), 'Bob efface son ancien avis');
+    /* clubs */
+    const club = { n: 'Club G', e: 'basicfit', v: 'Lyon', t: JOUR };
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'clubs/g1'), { ...club, u: 'bob' })), false, 'club avec l’identifiant du créateur');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob'), 'clubs/g2'), { ...club, t: JOUR + 1 })), false, 'club à l’heure exacte');
+    assert.strictEqual(await passe(setDoc(doc(qui('bob', false), 'clubs/g3'), club)), false, 'club sans e-mail vérifié');
+    assert.ok(await passe(setDoc(doc(qui('bob'), 'clubs/g4'), club)), 'un club valide doit passer');
   });
 }

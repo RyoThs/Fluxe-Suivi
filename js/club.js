@@ -109,6 +109,17 @@ export function nettoyerAvis(a) {
   if (b) o.b = b;
   return o;
 }
+/**
+ * Vie privée (v3.21.4) : dans un club, un membre est connu par un pseudonyme propre à CE club
+ * (SHA-256 de « compte|club », recalculé par les règles de la base) : on ne peut pas relier les clubs d'une même personne.
+ * @returns {Promise<string>} 64 caractères hexadécimaux
+ */
+export async function pseudo(uid, club) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(uid + '|' + club));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+/** Date publique au jour près (minuit UTC) : pas d'heure exacte dans ce que tout le monde peut lire. */
+export const jourUTC = (t = Date.now()) => Math.floor(t / 864e5) * 864e5;
 /** Identifiant d'un avis : le même pour une machine et un compte (un nouvel avis remplace l'ancien). */
 export function idAvis(machine, uid) {
   let h = 5381;

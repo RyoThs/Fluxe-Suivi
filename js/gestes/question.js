@@ -5,6 +5,7 @@ import {gymCur} from '../salle.js';
 import {norm} from '../outils.js';
 import {connecte, monUid, verifie} from '../nuage.js';
 import {avisConnus, lireAvis} from '../club-reseau.js';
+import {pseudo} from '../club.js';
 import {choisirMachine, effacer, fermer, pauseActive, poser, questionEnCours, repondu} from '../question.js';
 import {partager} from './club.js';
 
@@ -13,13 +14,21 @@ export function proposerQuestion(s) {
   const g = gymCur();
   if (!g || !g.club || !connecte() || !verifie() || pauseActive()) return;
   const club = g.club,
-    choisir = avis => {
-      const m = choisirMachine(s, g.eq, avis, monUid());
+    /* mes avis sont signés de mon pseudonyme dans ce club (v3.21.4) */
+    choisir = (avis, moi) => {
+      const m = choisirMachine(s, g.eq, avis, moi);
       if (!m) return;
       poser(m);
       render();
     };
-  lireAvis(club).then(choisir, () => choisir(avisConnus(club)));
+  pseudo(monUid(), club).then(
+    moi =>
+      lireAvis(club).then(
+        a => choisir(a, moi),
+        () => choisir(avisConnus(club), moi)
+      ),
+    () => {}
+  );
 }
 
 function repondre(k) {

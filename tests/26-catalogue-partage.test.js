@@ -9,6 +9,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
+/* v3.21.4 : pseudonyme d’un membre dans un club, calculé comme les règles de la base (SHA-256 de « compte|club ») */
+const PS = (uid, club) => require('node:crypto').createHash('sha256').update(uid + '|' + club).digest('hex');
 const url = f => pathToFileURL(path.join(__dirname, '..', 'js', f)).href;
 let C;
 test.before(async () => { C = await import(url('club.js')); });
@@ -81,6 +83,15 @@ test('un avis a un identifiant fixe par machine et par compte (redonner son avis
   assert.equal(a, b);
   assert.match(a, /^[a-z0-9]{1,12}_uid123$/);
   assert.notEqual(C.idAvis('Rameur', 'uid123'), a);
+});
+
+test('vie privée (v3.21.4) : pseudonyme propre à chaque club, date au jour près', async () => {
+  assert.equal(await C.pseudo('uid123', 'c1'), PS('uid123', 'c1'));
+  assert.notEqual(await C.pseudo('uid123', 'c2'), await C.pseudo('uid123', 'c1'), 'deux clubs : deux pseudonymes (on ne peut pas les relier)');
+  assert.notEqual(await C.pseudo('uid124', 'c1'), await C.pseudo('uid123', 'c1'));
+  assert.match(await C.pseudo('uid123', 'c1'), /^[0-9a-f]{64}$/);
+  assert.equal(C.jourUTC(Date.UTC(2026, 11, 1, 18, 37)), Date.UTC(2026, 11, 1));
+  assert.equal(C.jourUTC(Date.UTC(2026, 11, 1)), Date.UTC(2026, 11, 1));
 });
 
 /* ===== Dans l'app ===== */
@@ -174,7 +185,10 @@ test('créer son club : demande un compte vérifié ; avec compte, le club est c
   await p.click('#sheet [data-act=ccree]');
   await p.waitForTimeout(400);
   const s = await serveur(p);
-  assert.deepEqual(Object.values(s.clubs), [{ n: 'Basic-Fit Lyon Part-Dieu', e: 'autre', v: 'Lyon', u: 'u1' }]);
+  /* v3.21.4 (accord de Yoann le 2026-12-01) : plus d’identifiant du créateur, la date au jour près */
+  const [cree] = Object.values(s.clubs);
+  assert.deepEqual({ ...cree, t: 0 }, { n: 'Basic-Fit Lyon Part-Dieu', e: 'autre', v: 'Lyon', t: 0 });
+  assert.ok(cree.t % 864e5 === 0 && Math.abs(cree.t - Date.now()) < 2 * 864e5, 'jour seulement : ' + cree.t);
   assert.equal((await donnees(p)).gyms[0].club, Object.keys(s.clubs)[0]);
 });
 
@@ -213,7 +227,23 @@ test('signaler « pas dans ma salle » : retirée de MA salle tout de suite ; av
   await p.waitForTimeout(400);
   assert.ok(!(await donnees(p)).gyms[0].eq.includes(m0));
   const s = await serveur(p);
-  assert.deepEqual(Object.values(s.avis.c1).map(a => [a.m, a.k, a.u]), [[m0, 'absent', 'u1']]);
+  /* v3.21.4 (accord de Yoann) : le membre est connu par son pseudonyme dans ce club, pas par son compte */
+  assert.deepEqual(Object.values(s.avis.c1).map(a => [a.m, a.k, a.u]), [[m0, 'absent', PS('u1', 'c1')]]);
+  assert.deepEqual(Object.keys(s.avis.c1), [C.idAvis(m0, PS('u1', 'c1'))]);
+});
+
+test('ancien avis (avant v3.21.4, compte en clair) : effacé quand on redonne son avis sur la machine', async () => {
+  const [m0] = BF();
+  const vieux = C.idAvis(m0, 'u1');
+  const p = await ouvrir(SALLE({ club: 'c1', clubNom: 'Club' }), { avis: { c1: { [vieux]: { m: m0, k: 'present', u: 'u1', t: 5 } } } }, 'verifie');
+  await p.locator('#gl .gi', { hasText: m0 }).first().locator('[data-act=csig]').click();
+  await p.waitForSelector('#sheet [data-act=csel][data-k=absent]');
+  await p.click('#sheet [data-act=csel][data-k=absent]');
+  await p.click('#sheet [data-act=cenv]');
+  await p.waitForTimeout(500);
+  const s = await serveur(p);
+  assert.deepEqual(Object.keys(s.avis.c1), [C.idAvis(m0, PS('u1', 'c1'))], 'l’ancien avis avec le compte en clair a disparu');
+  assert.deepEqual(p.erreurs, []);
 });
 
 test('sans compte : la correction reste dans MA liste et l’app explique comment partager', async () => {
@@ -287,11 +317,14 @@ test('règles de la base : clubs et avis lisibles par tous ; écriture seulement
   const avis = (r.match(/match \/avis\/\{id\} \{([\s\S]*?)\n\s{6}\}/) || [])[1] || '';
   assert.match(clubs, /allow read: if true;/);
   assert.match(clubs, /email_verified == true/);
-  assert.match(clubs, /request\.resource\.data\.u == request\.auth\.uid/);
+  /* v3.21.4 (accord de Yoann) : le club ne garde plus l’identifiant de son créateur, et la date au jour près */
+  assert.match(clubs, /hasOnly\(\['n', 'e', 'v', 't'\]\)/);
+  assert.match(clubs, /jour\(request\.resource\.data\.t\)/);
   assert.match(clubs, /allow update, delete: if false;/, 'un club ne se modifie pas depuis l’app');
   assert.match(avis, /allow read: if true;/);
   assert.match(avis, /email_verified == true/);
-  assert.match(avis, /id\.matches\('\^\[a-z0-9\]\{1,12\}_' \+ request\.auth\.uid \+ '\$'\)/, 'l’identifiant de l’avis contient le compte de son auteur');
+  assert.match(avis, /id\.matches\('\^\[a-z0-9\]\{1,12\}_' \+ pseudo\(club\) \+ '\$'\)/, 'l’identifiant de l’avis contient le pseudonyme de son auteur dans ce club (v3.21.4)');
+  assert.match(r, /hashing\.sha256\(request\.auth\.uid \+ '\|' \+ club\)/, 'pseudonyme calculé par les règles');
   assert.match(avis, /hasOnly\(\['m', 'k', 'u', 't', 'g', 'b'\]\)/);
   assert.match(avis, /\['absent', 'present', 'marque', 'nom', 'ajout'\]/);
 });
@@ -365,4 +398,13 @@ test('« Mon club » hors ligne : message clair et création toujours possible',
   assert.doesNotMatch(await p.textContent('#clist'), /Chargement/);
   assert.ok(await p.locator('#sheet [data-act=ccreer], #cl-n').count());
   assert.deepEqual(p.erreurs, []);
+});
+
+test('page Confidentialité (v3.21.4) : elle dit que les avis sont publics, sans compte ni heure, avec un pseudonyme par club', () => {
+  const t = fs.readFileSync(path.join(__dirname, '..', 'confidentialite.html'), 'utf8');
+  const part = (t.match(/<h2>Salle communautaire<\/h2>([\s\S]*?)<\/section>/) || [])[1] || '';
+  assert.match(part, /public/i);
+  assert.match(part, /pseudonyme/i);
+  assert.match(part, /jour/i);
+  assert.match(part, /adresse e-mail/i);
 });

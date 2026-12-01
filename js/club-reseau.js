@@ -5,7 +5,7 @@
    Les dernières lectures sont gardées dans le téléphone : la liste reste visible hors ligne. */
 import {FIREBASE} from './nuage-config.js';
 import {partager} from './nuage.js';
-import {depuisServeur, idAvis, nettoyerAvis, nettoyerClub} from './club.js';
+import {depuisServeur, idAvis, jourUTC, nettoyerAvis, nettoyerClub, pseudo} from './club.js';
 import {clubsConnus} from './clubs-connus.js';
 
 const faux = () => window.__fxNuageFaux; /* tests automatiques : faux serveur */
@@ -64,11 +64,23 @@ export async function lireAvis(club) {
 /** Avis déjà connus (sans attendre le réseau). */
 export const avisConnus = club => cache().avis[club] || [];
 
-/** Crée un club (compte vérifié). Renvoie son identifiant. */
-export const creerClub = d => partager((api, uid) => api.creerClub(uid, {n: d.n, e: d.e, v: d.v}));
+/** Crée un club (compte vérifié). Renvoie son identifiant. Le club ne garde pas son créateur (v3.21.4). */
+export const creerClub = d => partager(api => api.creerClub({n: d.n, e: d.e, v: d.v, t: jourUTC()}));
 
-/** Donne son avis sur une machine (compte vérifié). Il remplace l'éventuel avis précédent sur la même machine. */
-export const donnerAvis = (club, a) => partager((api, uid) => api.ecrireAvis(uid, club, idAvis(a.m, uid), a));
+/**
+ * Donne son avis sur une machine (compte vérifié). Il remplace l'éventuel avis précédent sur la même machine.
+ * v3.21.4 : signé du pseudonyme du membre dans ce club, daté du jour ; l'ancien avis (compte en clair) est effacé.
+ */
+export const donnerAvis = (club, a) =>
+  partager(async (api, uid) => {
+    const p = await pseudo(uid, club);
+    await api.ecrireAvis(p, club, idAvis(a.m, p), {...a, t: jourUTC()});
+    try {
+      await api.supprimerAvis(club, idAvis(a.m, uid));
+    } catch (e) {
+      /* pas d'ancien avis : rien à nettoyer */
+    }
+  });
 
 /* relit les avis d'un club au plus une fois par minute, puis prévient (pour redessiner) */
 const vus = Object.create(null);
