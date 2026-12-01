@@ -48,6 +48,15 @@ test('le fichier de sauvegarde contient toutes les séances, au bon format', asy
   assert.deepEqual(p.erreurs, []);
 });
 
+test('le nom du fichier porte le jour LOCAL : à 00 h 30 à Paris le 1er janvier, pas la veille', async () => {
+  const p = await A.page({ timezoneId: 'Europe/Paris' });
+  await p.clock.setFixedTime(new Date('2026-12-31T23:30:00Z')); // 1er janvier 2027, 00 h 30 à Paris
+  await donner(p, { ...VIDE, sessions: [seance('s1', 1)] });
+  const { nom } = await sauvegarder(p);
+  assert.equal(nom, 'fluxe-sauvegarde-2027-01-01.json');
+  assert.deepEqual(p.erreurs, []);
+});
+
 test('aller-retour : un fichier rechargé sur un autre téléphone redonne exactement les mêmes séances', async () => {
   const p1 = await A.page();
   const avant = { ...VIDE, sessions: [seance('r1', 5), seance('r2', 2, { mod: Date.now() })], routines: [{ name: 'Push', exercises: ['Développé couché'] }] };
@@ -132,15 +141,4 @@ test('avant de remplacer, une version de secours est créée', async () => {
   await p.waitForTimeout(300);
   const versions = await p.$$eval('#vl .vr span', l => l.map(x => x.textContent));
   assert.ok(versions.some(v => v.startsWith('Avant un import')), 'versions : ' + versions.join(' / '));
-});
-
-/* v3.21.2 : le nom du fichier suit le jour du téléphone (heure de Paris), pas l'heure de Londres.
-   Avant : à 0 h 30 le 1er décembre, le fichier s'appelait « 2026-11-30 ». */
-test('le nom du fichier porte le jour du téléphone, même à 0 h 30 heure de Paris', async () => {
-  const p = await A.page({ timezoneId: 'Europe/Paris' });
-  await p.clock.install({ time: new Date('2026-12-01T00:30:00+01:00') });
-  await donner(p, { ...VIDE, sessions: [seance('n1')] });
-  const { nom } = await sauvegarder(p);
-  assert.equal(nom, 'fluxe-sauvegarde-2026-12-01.json');
-  assert.deepEqual(p.erreurs, []);
 });

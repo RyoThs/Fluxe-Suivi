@@ -3,12 +3,12 @@ export const $ = q => document.querySelector(q);
 export const esc = v =>
   String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-export const fmtDate = t => new Date(t).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
-/* jour du téléphone « AAAA-MM-JJ » (toISOString donnerait le jour de Londres : la veille entre minuit et 1 h ou 2 h) */
+/* Jour du calendrier en heure LOCALE (AAAA-MM-JJ) : toISOString donnerait la veille entre minuit et 1 h ou 2 h en France */
 export const jourLocal = (t = Date.now()) => {
   const d = new Date(t);
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+export const fmtDate = t => new Date(t).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
 export const norm = n => n.trim().toLowerCase();
 export const dn = x => x.done !== false;
 export const ok = x => dn(x) && !x.w; /* série de travail validée (hors échauffement) */
